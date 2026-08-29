@@ -1,0 +1,170 @@
+<%- include('../partials/head') %><%- include('../partials/nav') %>
+<div class="page-head">
+  <div>
+    <div class="mono" style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:var(--slate);text-transform:uppercase;margin-bottom:4px">
+      Mentor Workspace · Assigned Cohorts
+    </div>
+    <h1>Evaluator dashboard</h1>
+    <p class="sub">Conduct your assigned candidate interviews, track meeting attendance, and submit rubric evaluations.</p>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="n"><%= upcoming.length %></div>
+    <div class="l">Upcoming Sessions</div>
+  </div>
+  <div class="stat">
+    <div class="n"><%= completed.length %></div>
+    <div class="l">Completed</div>
+  </div>
+  <div class="stat">
+    <div class="n"><%= pending.length %></div>
+    <div class="l">Awaiting Score</div>
+  </div>
+  <div class="stat">
+    <div class="n"><%= slots.length %></div>
+    <div class="l">Open Slots of Mine</div>
+  </div>
+</div>
+
+<% if (pending.length) { %>
+  <div class="note" style="display:flex;align-items:center;gap:10px">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--warn)">
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="12" y1="8" x2="12" y2="12"></line>
+      <line x1="12" y1="16" x2="12.01" y2="16"></line>
+    </svg>
+    <div>
+      Action needed: You have <strong><%= pending.length %></strong> completed interview(s) awaiting score submission.
+    </div>
+  </div>
+<% } %>
+
+<div class="card" style="margin-bottom:24px">
+  <div class="card-head">
+    <h2>Create interview slots for your profile</h2>
+    <span class="faint">Publish available time slots for students to book</span>
+  </div>
+  <div class="card-body">
+    <form method="post" action="/mentor/slots">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="row">
+        <div class="field"><label>Interview domain *</label>
+          <select name="type" required>
+            <% if (mentor && mentor.can_technical) { %><option value="technical">Technical</option><% } %>
+            <% if (mentor && mentor.can_hr) { %><option value="hr">HR</option><% } %>
+            <% if (mentor && !mentor.can_technical && !mentor.can_hr) { %><option value="technical">Technical</option><% } %>
+          </select></div>
+        <div class="field"><label>Date *</label><input type="date" name="slot_date" value="<%= typeof defaultDate !== 'undefined' ? defaultDate : '' %>" required></div>
+        <div class="field"><label>Start time *</label><input type="time" name="start_time" value="10:00" required></div>
+        <div class="field"><label>Slot length (min)</label><input type="number" name="duration" value="30" min="10" max="180"></div>
+        <div class="field"><label>How many slots</label><input type="number" name="count" value="4" min="1" max="20"></div>
+        <div class="field"><label>Mode</label>
+          <select name="mode"><option>Online</option><option>Offline</option></select></div>
+        <div class="field"><label>Meeting link / room / calendar</label>
+          <input name="location" placeholder="Auto-generated secure meeting link if empty"></div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <button class="btn primary">Publish slots →</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:24px">
+  <div class="card-head">
+    <h2>Upcoming Interview Sessions (<%= upcoming.length %>)</h2>
+  </div>
+  <div class="card-body tight">
+    <% if (!upcoming.length) { %>
+      <div class="empty">No upcoming interview sessions scheduled currently.</div>
+    <% } else { %>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Date &amp; Time</th><th>Domain</th><th>Candidate</th><th>Mode &amp; Link</th><th class="num">Action</th></tr></thead>
+      <tbody><% upcoming.forEach(function(i){ %>
+        <tr>
+          <td><%= h.fmtDate(i.slot_date) %><br><span class="faint"><%= h.fmtTime(i.start_time) %> – <%= h.fmtTime(i.end_time) %></span></td>
+          <td><span class="pill p-<%= i.type %>"><%= h.titleCase(i.type) %></span></td>
+          <td>
+            <strong><%= i.student_name %></strong>
+            <% if (i.squad) { %> <span class="pill p-<%= i.squad === '116' ? 'technical' : 'hr' %>" style="font-size:10px;padding:2px 6px">Squad <%= i.squad %></span><% } %>
+            <br><span class="faint"><%= i.roll_no || '' %><%= i.branch ? ' · ' + i.branch : '' %></span>
+          </td>
+          <td class="faint"><%= i.mode %><% if (i.location) { %> · <%- h.linkify ? h.linkify(i.location) : i.location %><% } %></td>
+          <td class="num"><a class="btn sm primary" href="/mentor/interview/<%= i.id %>">Open Session →</a></td>
+        </tr>
+      <% }); %></tbody>
+    </table></div><% } %>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:24px">
+  <div class="card-head">
+    <h2>Completed Sessions &amp; Evaluation Status</h2>
+  </div>
+  <div class="card-body tight">
+    <% if (!completed.length) { %>
+      <div class="empty">No completed interviews yet.</div>
+    <% } else { %>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Date &amp; Time</th><th>Domain</th><th>Candidate</th><th>Attendance</th><th>Evaluation</th><th class="num">Score</th><th class="num">Action</th></tr></thead>
+      <tbody><% completed.forEach(function(i){ %>
+        <tr>
+          <td><%= h.fmtDate(i.slot_date) %><br><span class="faint"><%= h.fmtTime(i.start_time) %> – <%= h.fmtTime(i.end_time) %></span></td>
+          <td><span class="pill p-<%= i.type %>"><%= h.titleCase(i.type) %></span></td>
+          <td>
+            <strong><%= i.student_name %></strong>
+            <% if (i.squad) { %> <span class="pill p-<%= i.squad === '116' ? 'technical' : 'hr' %>" style="font-size:10px;padding:2px 6px">Squad <%= i.squad %></span><% } %>
+          </td>
+          <td>
+            <% if (i.attendance === 'attended') { %>
+              <span class="pill p-completed">Attended</span>
+            <% } else if (i.attendance === 'absent') { %>
+              <span class="pill p-cancelled">Absent</span>
+            <% } else { %>
+              <span class="pill p-booked">Pending</span>
+            <% } %>
+          </td>
+          <td>
+            <% if (i.eval_id) { %><span class="pill p-completed">Submitted</span>
+            <% } else { %><span class="pill p-booked">Pending</span><% } %>
+          </td>
+          <td class="num">
+            <% if (i.eval_id) { %><strong><%= i.score %></strong><span class="faint">/<%= RUBRIC[i.type].total %></span>
+            <% } else { %><span class="faint">—</span><% } %>
+          </td>
+          <td class="num">
+            <a class="btn sm <%= i.eval_id ? '' : 'primary' %>" href="/mentor/interview/<%= i.id %>">
+              <%= i.eval_id ? 'View' : 'Score now →' %>
+            </a>
+          </td>
+        </tr>
+      <% }); %></tbody>
+    </table></div><% } %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>My Open Published Slots (<%= slots.length %>)</h2>
+    <span class="faint">Students can book into any of these slots</span>
+  </div>
+  <div class="card-body tight">
+    <% if (!slots.length) { %>
+      <div class="empty">No open slots currently published by admin for your profile.</div>
+    <% } else { %>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Date</th><th>Timing</th><th>Domain</th><th>Meeting Mode</th></tr></thead>
+      <tbody><% slots.forEach(function(s){ %>
+        <tr>
+          <td><%= h.fmtDate(s.slot_date) %></td>
+          <td><%= h.fmtTime(s.start_time) %> – <%= h.fmtTime(s.end_time) %></td>
+          <td><span class="pill p-<%= s.type %>"><%= h.titleCase(s.type) %></span></td>
+          <td class="faint"><%= s.mode %><% if (s.location) { %> · <%- h.linkify ? h.linkify(s.location) : s.location %><% } %></td>
+        </tr>
+      <% }); %></tbody>
+    </table></div><% } %>
+  </div>
+</div>
+<%- include('../partials/foot') %>

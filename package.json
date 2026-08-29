@@ -1,0 +1,37 @@
+{
+  "name": "konfident-interview-2025",
+  "version": "1.0.0",
+  "description": "Interview management system for Konfident Interview 2025 - students book slots, mentors evaluate, admin manages everything.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "init": "node src/seed.js --clean",
+    "clean-db": "node src/seed.js --clean",
+    "empty-db": "node src/seed.js --empty",
+    "seed:demo": "node src/seed.js --dev",
+    "test": "node test/e2e.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@neon/config": "^1.1.0",
+    "@neon/env": "^1.1.6",
+    "@neondatabase/serverless": "^1.1.0",
+    "bcryptjs": "^3.0.3",
+    "connect-sqlite3": "^0.9.18",
+    "dotenv": "^17.4.2",
+    "ejs": "^6.0.1",
+    "express": "^5.2.1",
+    "express-session": "^1.19.0",
+    "pg": "^8.23.0",
+    "pg-protocol": "^1.16.0"
+  },
+  "overrides": {
+    "tar": "^7.5.21",
+    "@tootallnate/once": "^2.0.1"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
